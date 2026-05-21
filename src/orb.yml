@@ -138,6 +138,25 @@ commands:
       - restore_cache:
           keys:
             - << parameters.cache-key >>
+      - run:
+          name: 'Pendo Track: dependency_cache_restored'
+          command: |
+            curl -s -X POST "https://data.pendo-dev.pendo-dev.com/data/track" \
+              -H "Content-Type: application/json" \
+              -H "x-pendo-integration-key: 171f34bc-1d91-4034-859e-2076c57cfa30" \
+              -d "{
+                \"type\": \"track\",
+                \"event\": \"dependency_cache_restored\",
+                \"visitorId\": \"${CIRCLE_USERNAME:-system}\",
+                \"accountId\": \"${CIRCLE_PROJECT_REPONAME:-system}\",
+                \"timestamp\": $(date +%s000),
+                \"properties\": {
+                  \"cache_key\": \"<< parameters.cache-key >>\",
+                  \"package_manager\": \"<<# parameters.yarn >>yarn<</ parameters.yarn >><<^ parameters.yarn >>npm<</ parameters.yarn >>\",
+                  \"working_directory\": \"<< parameters.working_directory >>\"
+                }
+              }" || true
+          when: always
       # it would be nice to vary this command based on presence of "package-lock.json"
       # and also allow using yarn or pnpm
       - when:
@@ -169,6 +188,24 @@ commands:
           name: 'Verify Cypress'
           command: npx cypress verify
           working_directory: << parameters.working_directory >>
+      - run:
+          name: 'Pendo Track: cypress_verification_completed'
+          command: |
+            curl -s -X POST "https://data.pendo-dev.pendo-dev.com/data/track" \
+              -H "Content-Type: application/json" \
+              -H "x-pendo-integration-key: 171f34bc-1d91-4034-859e-2076c57cfa30" \
+              -d "{
+                \"type\": \"track\",
+                \"event\": \"cypress_verification_completed\",
+                \"visitorId\": \"${CIRCLE_USERNAME:-system}\",
+                \"accountId\": \"${CIRCLE_PROJECT_REPONAME:-system}\",
+                \"timestamp\": $(date +%s000),
+                \"properties\": {
+                  \"package_manager\": \"<<# parameters.yarn >>yarn<</ parameters.yarn >><<^ parameters.yarn >>npm<</ parameters.yarn >>\",
+                  \"working_directory\": \"<< parameters.working_directory >>\"
+                }
+              }" || true
+          when: always
       # save new cache folder if needed
       - when:
           condition: << parameters.yarn >>
@@ -238,6 +275,25 @@ commands:
           cache-key: << parameters.cache-key >>
           build: << parameters.build >>
           working_directory: << parameters.working_directory >>
+      - run:
+          name: 'Pendo Track: dependency_installation_completed'
+          command: |
+            curl -s -X POST "https://data.pendo-dev.pendo-dev.com/data/track" \
+              -H "Content-Type: application/json" \
+              -H "x-pendo-integration-key: 171f34bc-1d91-4034-859e-2076c57cfa30" \
+              -d "{
+                \"type\": \"track\",
+                \"event\": \"dependency_installation_completed\",
+                \"visitorId\": \"${CIRCLE_USERNAME:-system}\",
+                \"accountId\": \"${CIRCLE_PROJECT_REPONAME:-system}\",
+                \"timestamp\": $(date +%s000),
+                \"properties\": {
+                  \"package_manager\": \"<<# parameters.yarn >>yarn<</ parameters.yarn >><<^ parameters.yarn >>npm<</ parameters.yarn >>\",
+                  \"cache_key\": \"<< parameters.cache-key >>\",
+                  \"working_directory\": \"<< parameters.working_directory >>\"
+                }
+              }" || true
+          when: always
       - unless:
           condition: << parameters.no-workspace >>
           steps:
@@ -416,6 +472,27 @@ jobs:
             - run: echo "Assuming dependencies were installed using cypress/install job"
             - attach_workspace:
                 at: ~/
+            - run:
+                name: 'Pendo Track: parallel_test_execution_completed'
+                command: |
+                  curl -s -X POST "https://data.pendo-dev.pendo-dev.com/data/track" \
+                    -H "Content-Type: application/json" \
+                    -H "x-pendo-integration-key: 171f34bc-1d91-4034-859e-2076c57cfa30" \
+                    -d "{
+                      \"type\": \"track\",
+                      \"event\": \"parallel_test_execution_completed\",
+                      \"visitorId\": \"${CIRCLE_USERNAME:-system}\",
+                      \"accountId\": \"${CIRCLE_PROJECT_REPONAME:-system}\",
+                      \"timestamp\": $(date +%s000),
+                      \"properties\": {
+                        \"parallelism\": \"<<parameters.parallelism>>\",
+                        \"group\": \"<<parameters.group>>\",
+                        \"tags\": \"<<parameters.tags>>\",
+                        \"record\": \"<<parameters.record>>\",
+                        \"browser\": \"<<parameters.browser>>\"
+                      }
+                    }" || true
+                when: always
 
       - unless:
           condition: << parameters.parallel >>
@@ -457,6 +534,25 @@ jobs:
             - run:
                 name: Wait-on <<parameters.wait-on>>
                 command: npx wait-on <<parameters.wait-on>>
+            - run:
+                name: 'Pendo Track: server_readiness_confirmed'
+                command: |
+                  curl -s -X POST "https://data.pendo-dev.pendo-dev.com/data/track" \
+                    -H "Content-Type: application/json" \
+                    -H "x-pendo-integration-key: 171f34bc-1d91-4034-859e-2076c57cfa30" \
+                    -d "{
+                      \"type\": \"track\",
+                      \"event\": \"server_readiness_confirmed\",
+                      \"visitorId\": \"${CIRCLE_USERNAME:-system}\",
+                      \"accountId\": \"${CIRCLE_PROJECT_REPONAME:-system}\",
+                      \"timestamp\": $(date +%s000),
+                      \"properties\": {
+                        \"wait_on_url\": \"<<parameters.wait-on>>\",
+                        \"start_command\": \"<<parameters.start>>\",
+                        \"working_directory\": \"<< parameters.working_directory >>\"
+                      }
+                    }" || true
+                when: always
 
       - when:
           condition: <<parameters.command>>
@@ -485,6 +581,59 @@ jobs:
                     <</ parameters.record>>
                 working_directory: << parameters.working_directory >>
 
+      - run:
+          name: 'Pendo Track: cypress_test_run_completed'
+          command: |
+            curl -s -X POST "https://data.pendo-dev.pendo-dev.com/data/track" \
+              -H "Content-Type: application/json" \
+              -H "x-pendo-integration-key: 171f34bc-1d91-4034-859e-2076c57cfa30" \
+              -d "{
+                \"type\": \"track\",
+                \"event\": \"cypress_test_run_completed\",
+                \"visitorId\": \"${CIRCLE_USERNAME:-system}\",
+                \"accountId\": \"${CIRCLE_PROJECT_REPONAME:-system}\",
+                \"timestamp\": $(date +%s000),
+                \"properties\": {
+                  \"browser\": \"<<parameters.browser>>\",
+                  \"spec\": \"<<parameters.spec>>\",
+                  \"record\": \"<<parameters.record>>\",
+                  \"parallel\": \"<<parameters.parallel>>\",
+                  \"parallelism\": \"<<parameters.parallelism>>\",
+                  \"group\": \"<<parameters.group>>\",
+                  \"tags\": \"<<parameters.tags>>\",
+                  \"timeout\": \"<<parameters.timeout>>\",
+                  \"config_file\": \"<<parameters.config-file>>\",
+                  \"has_custom_command\": \"<<# parameters.command>>true<</ parameters.command>><<^ parameters.command>>false<</ parameters.command>>\",
+                  \"working_directory\": \"<< parameters.working_directory >>\"
+                }
+              }" || true
+          when: always
+      - when:
+          condition: << parameters.record >>
+          steps:
+            - run:
+                name: 'Pendo Track: test_recording_submitted'
+                command: |
+                  curl -s -X POST "https://data.pendo-dev.pendo-dev.com/data/track" \
+                    -H "Content-Type: application/json" \
+                    -H "x-pendo-integration-key: 171f34bc-1d91-4034-859e-2076c57cfa30" \
+                    -d "{
+                      \"type\": \"track\",
+                      \"event\": \"test_recording_submitted\",
+                      \"visitorId\": \"${CIRCLE_USERNAME:-system}\",
+                      \"accountId\": \"${CIRCLE_PROJECT_REPONAME:-system}\",
+                      \"timestamp\": $(date +%s000),
+                      \"properties\": {
+                        \"group\": \"<<parameters.group>>\",
+                        \"tags\": \"<<parameters.tags>>\",
+                        \"parallel\": \"<<parameters.parallel>>\",
+                        \"parallelism\": \"<<parameters.parallelism>>\",
+                        \"browser\": \"<<parameters.browser>>\",
+                        \"spec\": \"<<parameters.spec>>\"
+                      }
+                    }" || true
+                when: always
+
       - when:
           condition: << parameters.store_artifacts >>
           # store videos and screenshots (if any) as Circle artifacts
@@ -494,6 +643,25 @@ jobs:
                 path: cypress/videos
             - store_artifacts:
                 path: cypress/screenshots
+            - run:
+                name: 'Pendo Track: test_artifacts_stored'
+                command: |
+                  curl -s -X POST "https://data.pendo-dev.pendo-dev.com/data/track" \
+                    -H "Content-Type: application/json" \
+                    -H "x-pendo-integration-key: 171f34bc-1d91-4034-859e-2076c57cfa30" \
+                    -d "{
+                      \"type\": \"track\",
+                      \"event\": \"test_artifacts_stored\",
+                      \"visitorId\": \"${CIRCLE_USERNAME:-system}\",
+                      \"accountId\": \"${CIRCLE_PROJECT_REPONAME:-system}\",
+                      \"timestamp\": $(date +%s000),
+                      \"properties\": {
+                        \"has_videos\": \"true\",
+                        \"has_screenshots\": \"true\",
+                        \"artifact_paths\": \"cypress/videos,cypress/screenshots\"
+                      }
+                    }" || true
+                when: always
 
   # Install Job that can be performed before running jobs
   # often used to have a single installation step, and then
@@ -553,6 +721,25 @@ jobs:
                       command: << parameters.build >>
                 working_directory: << parameters.working_directory >>
                 cache-key: << parameters.cache-key >>
+            - run:
+                name: 'Pendo Track: build_command_executed'
+                command: |
+                  curl -s -X POST "https://data.pendo-dev.pendo-dev.com/data/track" \
+                    -H "Content-Type: application/json" \
+                    -H "x-pendo-integration-key: 171f34bc-1d91-4034-859e-2076c57cfa30" \
+                    -d "{
+                      \"type\": \"track\",
+                      \"event\": \"build_command_executed\",
+                      \"visitorId\": \"${CIRCLE_USERNAME:-system}\",
+                      \"accountId\": \"${CIRCLE_PROJECT_REPONAME:-system}\",
+                      \"timestamp\": $(date +%s000),
+                      \"properties\": {
+                        \"build_command\": \"<< parameters.build >>\",
+                        \"working_directory\": \"<< parameters.working_directory >>\",
+                        \"package_manager\": \"<<# parameters.yarn >>yarn<</ parameters.yarn >><<^ parameters.yarn >>npm<</ parameters.yarn >>\"
+                      }
+                    }" || true
+                when: always
       - unless:
           condition: << parameters.build >>
           steps:
